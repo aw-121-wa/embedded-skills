@@ -1,6 +1,6 @@
 # Firmware Lab
 
-独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供九个工作流程与八个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
+独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供九个工作流程与十个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
 
 | 入口 | 验收问题 |
 | --- | --- |
@@ -147,3 +147,23 @@ python check_architecture.py
 ```
 
 扫描需要 Python，模板自测另需主机 GCC。工具输出为初筛线索，请查阅[覆盖边界](skills/fw-architecture/references/scan.md)。另有[评审模板](skills/fw-architecture/templates/design.md)、[异步事务示例](skills/fw-architecture/templates/transaction.h)和[独立行为评估题](evaluations/architecture.md)。自动测试不衡量模型回答质量。
+
+## 运行中变量观测
+
+使用 Arm GNU nm 读取与设备固件匹配的 ELF 或 AXF。预览无需探针或 pyOCD。连接时使用安装有 pyOCD 的 Python，先运行 pyocd list 检查探针。以下变量为示例。
+
+```sh
+python skills/fw-debug/scripts/live.py app.axf uwTick errors offset:i32 gain:f32 --target stm32h750xx
+```
+
+追加 --execute 才连接。默认每 100 ms 请求一次，共 50 次。--ms 和 --count 调整间隔与次数，--csv trace.csv 创建新文件，省略时输出到终端。多个探针需通过 --uid 提供精确 ID。仅支持内置目标上可唯一解析、对齐的 4 字节 RAM 数据符号，按小端读取。类型由调用者确认。
+
+调试会话可能改变芯片的调试状态，先关闭其他调试器。禁止将构建成功当作板上版本一致的证据。输出为主机采样时间，读数可能受 D-Cache、探针带宽及单次读取时间影响。关注趋势时先采少量计数器；测微秒时序请用板端计时或外部仪器。
+
+## 可选 Clang 复核
+
+```sh
+python skills/fw-review/scripts/ast_review.py driver.c --function step --function receive --flags -Iinclude -DENABLE=1
+```
+
+可指定 --clang 和 --target，--flags 必须放最后，路径随编译参数传入。工具仅处理一个翻译单元，在内存解析 Clang JSON，不保存语法树。优先使用已有轻量扫描，只在复核单个 C 文件时开启。间接调用、跨文件数据流与实际抢占需人工核对。python check_optional.py 使用模拟内存和本地 Clang 做离线测试。

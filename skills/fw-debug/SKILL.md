@@ -1,6 +1,6 @@
 ---
 name: fw-debug
-description: 固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取证、GDB 附加、Keil 原生下载与 OpenOCD 自动烧录、校验和在线调试。
+description: 运行中变量采样、固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取证、GDB 附加、Keil 原生下载与 OpenOCD 自动烧录、校验和在线调试。
 ---
 
 先区分保留运行现场、离线解析和下载新版本。现场故障先保存原始日志和对应版本产物。不要把刚编出的 ELF 当成设备正在运行的版本。
@@ -30,3 +30,7 @@ description: 固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取�
 ### µVision 下载
 
 若项目使用 Keil 自身的 Flash 算法，用 $fw-project 的 scripts/keil.py。该路径无需 GNU 工具或 OpenOCD。核对目标、探针、下载算法和复位选项。仅需现场分析时避免执行下载或默认启动可能先下载的调试配置。
+
+## 运行中变量观测
+
+使用 scripts/live.py，先预览并比对设备版本与符号。优先使用已有日志，仅在允许连接时使用 --execute。检查是否有其他调试器占用探针，避免并行连接。pyOCD 采用 attach，禁用自动解锁和退出时自动继续；调试初始化仍可能改变调试寄存器或时序。若连接失败，停止并报告，不自动改成复位连接。读取是顺序采样，不保证原子快照或缓存一致。
