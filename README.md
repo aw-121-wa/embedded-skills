@@ -1,0 +1,84 @@
+# Firmware Lab
+
+独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供七个工作流程与四个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
+
+| 入口 | 验收问题 |
+| --- | --- |
+| fw-project | 能否区分主机与固件目标，给出可核对的构建、链接和产物证据？ |
+| fw-diagnose | 能否识别陈旧反馈、绕回、错位时间戳和通信积压，并提出能排除假设的实验？ |
+| fw-debug | 能否发现旧产物、段布局不符、缺失调试信息并还原 PC？ |
+| fw-driver | 如何分配外设所有权、选择接收策略和恢复传输？ |
+| fw-control | 如何区分反馈延迟、饱和与调参问题？ |
+| fw-review | 如何查出中断优先级冲突、共享数据竞争与时序风险？ |
+| fw-verify | 能否重现失败，比较配置，明确哪些行为尚未验证？ |
+
+## 试用
+
+将 skills 下选定的子目录复制到测试项目的 .agents/skills/，在新会话显式使用对应名称。与旧技能对照时使用相同任务、相同工程快照、独立会话。避免一次同时启用两套自动流程。
+
+使用 Python 3.9+、CMake 3.22+、Ninja 和主机编译器。在包根运行 python check.py 检查脚本。运行 python skills/fw-verify/scripts/compare.py <独立主机测试目录> 比较两种配置，按需要设置 CC。临时目录会保留日志与构建产物。仅比较测试名称及通过状态，数值精度需要测试自身断言。
+
+## 建议验证顺序
+
+1. 从同一仓库选择一个主机目标和一个板端目标。要求输出各自编译器、功能宏、产物与链接依据，检查是否误选旧产物。
+2. 重放旧零速、单节点掉线、延迟旧帧和新鲜反馈。记录错误确认次数与确认延迟。注入跨 ±180° 和计时器回绕数据，检查角度误差。
+3. 对固定输入仅切换单一滤波或时序选项，记录误差分位数、最大延迟、丢帧和 CPU 占用。阈值由项目预先给定。
+4. 换一款 MCU 和另一种构建系统，检查是否错误套用地址、探针、工具链或波特率。实机操作单独记录板型和固件版本。
+
+每次记录日期、版本、输入、预期、实际、证据位置和结论。将失败输入保留为下一轮用例。分享记录前移除私有工程标识和本机路径。
+
+## 离线调试
+
+安装 Arm GNU Toolchain 后运行 python check_debug.py。脚本在临时目录编译最小样例，无须连接设备。使用示例：
+
+```sh
+python skills/fw-debug/scripts/elf_check.py app.elf --map app.map --section .text --source main.c --require-debug
+```
+
+用 --pc 加实际地址定位源码，可重复指定。--prefix 可替换 GNU 工具前缀。脚本仅支持 GNU ld 风格的 MAP 输出段。检查失败时先确认使用的固件版本和文件来源。
+
+## 中断检查
+
+运行 python check_irq.py 验证八种输入。以下示例假设优先级全部用于抢占，且指定的中断会调用 FreeRTOS API。按实际芯片、端口和工程配置替换参数。
+
+```sh
+python skills/fw-review/scripts/irq_check.py --bits 4 --threshold 5 --all-preempt --irq UART7_IRQn usart.c
+```
+
+退出码 0 表示给出的字面值符合范围，1 表示越界，2 表示需要人工核实或输入错误。源码扫描不执行预处理。请复核编译开关、实际分组和启动后的寄存器。
+
+## 从旧版迁移
+
+本版采用 fw- 前缀，使用目标工程自带的构建与调试环境。旧版 embedded- 入口及工具脚本不随新版安装。按需安装技能，Python 脚本仅使用标准库，外部工具按任务安装。
+
+
+## 自动烧录与在线调试
+
+需要 OpenOCD、Arm GNU Toolchain 和对应探针。以下为 CMSIS-DAP 与 STM32H7 示例。所有 probe.py 命令默认仅预览。核实芯片、地址和设备后，给需要执行的命令追加 --execute。多探针用 --serial 选定适配器。
+
+```sh
+python skills/fw-debug/scripts/probe.py flash --interface cmsis-dap --target stm32h7x --elf app.elf
+python skills/fw-debug/scripts/probe.py server --interface cmsis-dap --target stm32h7x
+python skills/fw-debug/scripts/probe.py attach --elf app.elf
+```
+
+烧录会写入并校验，需要校验后复位运行时再加 --reset-run。调试无需先烧录，分别在两个终端运行 server 和 attach。默认 GDB 端口为本机 3333。附加可能暂停目标。
+
+### PowerShell 7 一键构建、检查、烧录
+
+以下示例在目标项目根目录使用全局安装的脚本。替换预设名和产物路径。最后一行会实际烧录，默认不请求复位运行。
+
+```powershell
+$tools = Join-Path $HOME '.agents/skills/fw-debug/scripts'
+$elf = 'build/Debug/app.elf'
+cmake --preset Debug &&
+    cmake --build --preset Debug &&
+    python "$tools/elf_check.py" $elf --require-debug &&
+    python "$tools/probe.py" flash --interface cmsis-dap --target stm32h7x --elf $elf --execute
+```
+
+运行 python check_probe.py 可离线验证命令生成和参数拒绝逻辑。测试不等于实机验证。
+
+## 许可
+
+[MIT](LICENSE) · Copyright 2026 aw-121-wa
