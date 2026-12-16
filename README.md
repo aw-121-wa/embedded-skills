@@ -1,12 +1,13 @@
 # Firmware Lab
 
-独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供七个工作流程与四个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
+独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供八个工作流程与六个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
 
 | 入口 | 验收问题 |
 | --- | --- |
 | fw-project | 能否区分主机与固件目标，给出可核对的构建、链接和产物证据？ |
 | fw-diagnose | 能否识别陈旧反馈、绕回、错位时间戳和通信积压，并提出能排除假设的实验？ |
 | fw-debug | 能否发现旧产物、段布局不符、缺失调试信息并还原 PC？ |
+| fw-ac6 | 如何从 CubeMX 迁移至 Arm Compiler 6 并检查 CMSIS 工程差异？ |
 | fw-driver | 如何分配外设所有权、选择接收策略和恢复传输？ |
 | fw-control | 如何区分反馈延迟、饱和与调参问题？ |
 | fw-review | 如何查出中断优先级冲突、共享数据竞争与时序风险？ |
@@ -16,7 +17,7 @@
 
 将 skills 下选定的子目录复制到测试项目的 .agents/skills/，在新会话显式使用对应名称。与旧技能对照时使用相同任务、相同工程快照、独立会话。避免一次同时启用两套自动流程。
 
-使用 Python 3.9+、CMake 3.22+、Ninja 和主机编译器。在包根运行 python check.py 检查脚本。运行 python skills/fw-verify/scripts/compare.py <独立主机测试目录> 比较两种配置，按需要设置 CC。临时目录会保留日志与构建产物。仅比较测试名称及通过状态，数值精度需要测试自身断言。
+脚本使用 Python 3.9+。主机仿真另需 CMake 3.22+、Ninja 和主机编译器。在包根运行 python check.py 检查脚本。运行 python skills/fw-verify/scripts/compare.py <独立主机测试目录> 比较两种配置，按需要设置 CC。临时目录会保留日志与构建产物。仅比较测试名称及通过状态，数值精度需要测试自身断言。
 
 ## 建议验证顺序
 
@@ -82,3 +83,27 @@ cmake --preset Debug &&
 ## 许可
 
 [MIT](LICENSE) · Copyright 2026 aw-121-wa
+
+## Keil MDK 和 AC6
+
+Windows µVision 单工程模式需要 UV4.exe 和对应编译器、设备包。Python 包装脚本无需 CMake 或 GNU 工具。直接安装 fw-project 即可使用。可用 --uv4 指定程序路径或设置 KEIL_UV4。
+
+```sh
+python skills/fw-project/scripts/keil.py list board.uvprojx
+python skills/fw-project/scripts/keil.py build board.uvprojx --target Debug --execute
+python skills/fw-project/scripts/keil.py rebuild board.uvprojx --target Debug
+python skills/fw-project/scripts/keil.py build-flash board.uvprojx --target Debug
+```
+
+默认预览。build-flash 追加 --execute 后会写入硬件，要求工程已配置下载器。flash 单独使用已有产物。编译警告默认阻止组合下载。详见 [µVision 命令行](https://www.keil.com/support/man/docs/uv4cl/uv4cl_commandline.htm)。
+
+CMSIS-Toolbox 是另一条路径，可能使用扩展自带的 CMake 和 Ninja。先读 [fw-ac6](skills/fw-ac6/SKILL.md)。以下命令适用于已配置工具环境的工程。
+
+```sh
+python skills/fw-ac6/scripts/audit.py board.cproject.yml board.uvprojx
+cbuild list environment
+csolution list toolchains
+cbuild board.csolution.yml -a Debug
+```
+
+审计工具仅扫描部分直接路径，无法解释完整 YAML、变量或条件。清单差异需人工核对。python check_keil.py 离线模拟返回码和清单，不访问设备。

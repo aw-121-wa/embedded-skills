@@ -1,6 +1,6 @@
 ---
 name: fw-debug
-description: 固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取证、GDB 附加和OpenOCD 自动烧录、校验和在线调试。适用于有 GNU Binutils 的嵌入式工程。
+description: 固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取证、GDB 附加、Keil 原生下载与 OpenOCD 自动烧录、校验和在线调试。
 ---
 
 先区分保留运行现场、离线解析和下载新版本。现场故障先保存原始日志和对应版本产物。不要把刚编出的 ELF 当成设备正在运行的版本。
@@ -26,3 +26,7 @@ description: 固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取�
 - 在线调试先在独立终端启动 server，确认本地监听成功，再用 attach 连接同一端口。后者不发 load 或 reset。附加仍可能停核，配置脚本也可能改变目标状态。若必须无扰观察，改用日志。
 - GDB 用 info registers、bt、info threads 取证。需要断点时按目标资源选择 hbreak。结束前确认目标应暂停还是运行，注意 detach 可能恢复执行。检查服务输出并关闭自己启动的服务。
 - 只使用可信工具和配置。不要在保留现场的任务中自动重新编译后用新文件替换运行版本符号。
+
+### µVision 下载
+
+若项目使用 Keil 自身的 Flash 算法，用 $fw-project 的 scripts/keil.py。该路径无需 GNU 工具或 OpenOCD。核对目标、探针、下载算法和复位选项。仅需现场分析时避免执行下载或默认启动可能先下载的调试配置。
