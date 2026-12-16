@@ -1,6 +1,6 @@
 # Firmware Lab
 
-独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供九个工作流程与七个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
+独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供九个工作流程与八个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
 
 | 入口 | 验收问题 |
 | --- | --- |
@@ -122,4 +122,16 @@ python <skills>/fw-ac6/scripts/convert.py MDK-ARM/board.uvprojx --out AC6-new --
 ## 架构设计
 
 调用 [fw-architecture](skills/fw-architecture/SKILL.md) 设计新工程或审查现有任务边界。例如「追踪一次传感器采样到执行器反馈，给出任务预算、队列容量、超期处理和可验证的改造顺序」。
+
+
+### 架构检查与验证
+
+从仓库根目录运行以下命令。--deny 由工程自己定义，示例表示驱动不应直接包含应用头文件。目录按扫描根计算。
+
+```sh
+python skills/fw-architecture/scripts/scan.py path/to/sources --deny Drivers=App
+python check_architecture.py
+```
+
+扫描需要 Python，模板自测另需主机 GCC。工具输出为初筛线索，请查阅[覆盖边界](skills/fw-architecture/references/scan.md)。另有[评审模板](skills/fw-architecture/templates/design.md)、[异步事务示例](skills/fw-architecture/templates/transaction.h)和[独立行为评估题](evaluations/architecture.md)。自动测试不衡量模型回答质量。
 
