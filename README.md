@@ -121,6 +121,19 @@ python <skills>/fw-ac6/scripts/convert.py MDK-ARM/board.uvprojx --out AC6-new --
 
 ## 架构设计
 
+### 让代码生成遵循项目约束
+
+在接手项目时按需合并 [AGENTS.md 片段](skills/fw-architecture/templates/AGENTS.fragment.md)，保留已有规则。技能会引导设计与自检，只有实际执行检查脚本并处理退出码才会阻止后续自动步骤。推荐先阅读[增量检查说明](skills/fw-architecture/references/generation.md)。以下在工程根目录运行，替换工具路径、目录和有界入口。before.json 使用工程外的全新路径，包含本机信息，不提交到 Git。
+
+```sh
+python /path/to/gate.py . --scope Core --scope User --periodic Control_Step --save ../before.json
+# 修改源码后
+python /path/to/gate.py . --scope Core --scope User --periodic Control_Step --baseline ../before.json
+```
+
+规则按需阅读 [模块接口](skills/fw-architecture/references/modules.md)、[状态机](skills/fw-architecture/references/machine.md)、[FreeRTOS](skills/fw-architecture/references/rtos.md)。[异步取消示例](skills/fw-architecture/templates/operation.c) 附带主机测试，在本仓库运行 python check_generation.py。示例不访问硬件。
+
+
 调用 [fw-architecture](skills/fw-architecture/SKILL.md) 设计新工程或审查现有任务边界。例如「追踪一次传感器采样到执行器反馈，给出任务预算、队列容量、超期处理和可验证的改造顺序」。
 
 
@@ -134,4 +147,3 @@ python check_architecture.py
 ```
 
 扫描需要 Python，模板自测另需主机 GCC。工具输出为初筛线索，请查阅[覆盖边界](skills/fw-architecture/references/scan.md)。另有[评审模板](skills/fw-architecture/templates/design.md)、[异步事务示例](skills/fw-architecture/templates/transaction.h)和[独立行为评估题](evaluations/architecture.md)。自动测试不衡量模型回答质量。
-
