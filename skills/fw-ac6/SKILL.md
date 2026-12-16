@@ -1,9 +1,25 @@
 ---
 name: fw-ac6
-description: 将 STM32CubeMX HAL/LL 工程迁移至 Arm Compiler 6、Keil MDK 或 CMSIS-Toolbox，排查 armclang、FreeRTOS 移植、分散加载和增量构建问题。
+description: 自动转换 STM32CubeMX MDK .uvprojx，生成 CMSIS AC6 工程，迁移至 Arm Compiler 6、Keil MDK 或 CMSIS-Toolbox，排查 armclang、FreeRTOS 移植、分散加载和增量构建问题。
 ---
 
 先问清目标入口或从工作区的实际构建任务确定。保留能工作的配置和首个错误。默认在隔离副本复现，避免 CubeMX 再生成覆盖手写内容。
+
+## 自动转换
+
+对常规 STM32CubeMX MDK C 工程优先运行本技能下的 scripts/convert.py。仅有 .ioc 时需先用 CubeMX 生成 MDK 工程。先检查目标、业务源树和内存布局。
+
+```sh
+python scripts/convert.py MDK-ARM/board.uvprojx --out AC6-new --user User --scatter MDK-ARM/board.sct --build
+```
+
+- --out 必须是不存在的同盘目录。生成工程引用原源码。多目标用 --target。--user 可重复，会递归加入 C 文件和有头文件的目录，避开测试和其他板型。
+- 确认移植层适配后可传 --gcc-port，将 RVDS 路径与头文件同步切至匹配的 GCC 目录。默认保持原选择。
+- 从项目配置或同名文件寻找 scatter。无专用布局且设备包内存配置适用时可选 --pack-layout。自定义 DMA、引导分区或大数组应保留原布局。
+- 自动推断常见 STM32 设备包名，用 --pack 覆盖。--cmsis 可指定版本。默认 --optimize size。--build 需要激活 CMSIS 环境，失败时保留输出，改完生成配置后直接运行 cbuild。
+- 仅迁移目标级基本宏、包含路径、C/汇编源和布局。逐文件属性、C++、复杂宏和额外编译参数需人工处理。未复刻自定义构建钩子和调试器。交付前核对启动、链接区域、ABI、关键功能宏和板端验证缺口。
+
+## 人工复核
 
 1. 区分 µVision 的 .uvprojx 与 CMSIS 的 .csolution.yml 和 .cproject.yml。前者检查目标 uAC6、设备、源文件、包含路径及分散加载设置，使用 $fw-project 的 keil.py。后者核对 compiler、上下文和工具环境。两种入口的源清单未必相同。
 2. 运行 python <技能目录>/scripts/audit.py <工程.cproject.yml> [工程.uvprojx] 筛查直接列出的相对路径。再运行 cbuild list environment、csolution list toolchains。查编译器、设备 Pack、CMake、Ninja 和许可证。转换已有 µVision 工程时先查 uv2csolution --help，保留转换日志。
@@ -16,3 +32,4 @@ description: 将 STM32CubeMX HAL/LL 工程迁移至 Arm Compiler 6、Keil MDK �
 H750 工程的原生 MDK 描述引用 RVDS，实际通过构建的 CMSIS 描述在源码和头路径两处使用 GCC/ARM_CM4F，并通过自定义 scatter 文件放置 DMA 和大数组。这里只证明特定工程能链接，仍需验证上下文切换、中断和 FPU。迁移提交没有修改 HAL 源码。
 
 Windows 上曾出现 cbuild 能显示版本但 list environment 报找不到路径。检查目录联接，将工具 PATH、CMSIS_COMPILER_ROOT、CMSIS_PACK_ROOT、AC6_TOOLCHAIN_版本号 在当前进程统一为真实路径。另一次转换失败源于已删除驱动仍留在清单中。先比对实际源树，再移除失效引用。调试优化下出现 .ANY 空间不足，改为体积优化后在原容量内完成链接。
+

@@ -1,9 +1,10 @@
 # Firmware Lab
 
-独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供八个工作流程与六个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
+独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供九个工作流程与七个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
 
 | 入口 | 验收问题 |
 | --- | --- |
+| fw-architecture | 如何划分任务与模块、定义数据所有权、截止时间和故障恢复？ |
 | fw-project | 能否区分主机与固件目标，给出可核对的构建、链接和产物证据？ |
 | fw-diagnose | 能否识别陈旧反馈、绕回、错位时间戳和通信积压，并提出能排除假设的实验？ |
 | fw-debug | 能否发现旧产物、段布局不符、缺失调试信息并还原 PC？ |
@@ -107,3 +108,18 @@ cbuild board.csolution.yml -a Debug
 ```
 
 审计工具仅扫描部分直接路径，无法解释完整 YAML、变量或条件。清单差异需人工核对。python check_keil.py 离线模拟返回码和清单，不访问设备。
+
+## 自动转换 CubeMX 工程
+
+输入是 CubeMX 生成的 MDK 单工程文件，输出是独立的 CMSIS-Toolbox 工程。转换只需 Python，编译需在已配置 Arm Compiler 6、Pack 和 cbuild 的终端运行。以项目根目录为当前目录，替换脚本路径与工程名称。
+
+```sh
+python <skills>/fw-ac6/scripts/convert.py MDK-ARM/board.uvprojx --out AC6-new --user User --scatter MDK-ARM/board.sct --build
+```
+
+输出目录不能已存在。只生成时去掉 --build。默认复用现有 FreeRTOS 端口。确认需要后用 --gcc-port 同时替换源与头文件路径。详见 [迁移步骤和限制](skills/fw-ac6/SKILL.md)。运行 python check_convert.py 可在无编译器的环境测试转换逻辑。
+
+## 架构设计
+
+调用 [fw-architecture](skills/fw-architecture/SKILL.md) 设计新工程或审查现有任务边界。例如「追踪一次传感器采样到执行器反馈，给出任务预算、队列容量、超期处理和可验证的改造顺序」。
+
