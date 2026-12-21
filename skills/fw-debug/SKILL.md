@@ -1,6 +1,6 @@
 ---
 name: fw-debug
-description: 运行中变量采样、固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取证、GDB 附加、Keil 原生下载与 OpenOCD 自动烧录、校验和在线调试。
+description: 实时监控、低成本子代理值守、运行中变量采样、固件 ELF 与 MAP 核查、异常 PC 地址还原、HardFault 取证、GDB 附加、Keil 原生下载与 OpenOCD 自动烧录、校验和在线调试。
 ---
 
 先区分保留运行现场、离线解析和下载新版本。现场故障先保存原始日志和对应版本产物。不要把刚编出的 ELF 当成设备正在运行的版本。
@@ -30,6 +30,10 @@ description: 运行中变量采样、固件 ELF 与 MAP 核查、异常 PC 地�
 ### µVision 下载
 
 若项目使用 Keil 自身的 Flash 算法，用 $fw-project 的 scripts/keil.py。该路径无需 GNU 工具或 OpenOCD。核对目标、探针、下载算法和复位选项。仅需现场分析时避免执行下载或默认启动可能先下载的调试配置。
+
+## 持续监控
+
+用户要求持续观察、值守或告警时，先读 [经济型监控流程](references/monitoring.md)。默认由主模型在当前宿主可用范围内动态选择经济型只读子代理，不限定厂商。采样与规则判断在本地完成，仅发送必要摘要。无法确认低成本选项时降级为本地监控。
 
 ## 运行中变量观测
 

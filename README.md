@@ -1,6 +1,6 @@
 # Firmware Lab
 
-独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供九个工作流程与十个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
+独立试验版。以现有工程的可观察行为和开发需求为起点，使用项目原生命令。没有复制第三方技能包、项目固件或历史仓库。当前版本提供九个工作流程与十一个工具，提供 OpenOCD 烧录与 GDB 调试入口，探针驱动和工具链需单独安装。
 
 | 入口 | 验收问题 |
 | --- | --- |
@@ -167,3 +167,13 @@ python skills/fw-review/scripts/ast_review.py driver.c --function step --functio
 ```
 
 可指定 --clang 和 --target，--flags 必须放最后，路径随编译参数传入。工具仅处理一个翻译单元，在内存解析 Clang JSON，不保存语法树。优先使用已有轻量扫描，只在复核单个 C 文件时开启。间接调用、跨文件数据流与实际抢占需人工核对。python check_optional.py 使用模拟内存和本地 Clang 做离线测试。
+
+### 低成本值守
+
+持续监控时，[fw-debug](skills/fw-debug/references/monitoring.md) 指导主模型根据宿主当前支持的模型和成本信息选择经济型监控代理。没有绑定厂商或内置收费接口。只有宿主支持委派且允许对应数据流时才启用，其他情况下使用本地规则。
+
+```sh
+python skills/fw-debug/scripts/monitor.py capture.csv --rise errors --above temp=70 --expected 600
+```
+
+也可以从标准输入流式读取 live.py 格式的 CSV。脚本本身只做本地判断，不调用模型。退出码 0、1、2 分别表示未发现异常、发现异常、输入或采集异常。运行 python check_monitor.py 可离线验证。
